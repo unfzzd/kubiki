@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Логи · Кубики</title>
+<style>
+:root{--bg:#0a0910;--panel:#141221;--line:rgba(233,200,119,.22);--gold:#e9c877;--txt:#efe6d6;--mut:#9a8f7e;--blue:#3aa0ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:"Segoe UI",system-ui,Arial,sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(8,6,12,.96);z-index:3}
+header h1{margin:0;font-size:16px;color:var(--gold);flex:1}
+.btn{background:#1a1424;border:1px solid var(--line);color:var(--txt);font:inherit;font-size:13px;padding:8px 12px;border-radius:10px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.on{background:linear-gradient(#f6dfa0,#d8b45c);color:#1a1206;font-weight:800;border-color:#fff0c0}
+.list{padding:12px;display:flex;flex-direction:column;gap:8px;max-width:760px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center}
+.card .cm{flex:1;min-width:0}
+.ct{font-weight:800;color:#f6dfa0}
+.cs{font-size:11.5px;color:var(--mut);word-break:break-word}
+.empty{color:var(--mut);text-align:center;padding:24px}
+#viewer{position:fixed;inset:0;display:none;flex-direction:column;background:#0a0910;z-index:5}
+#bar{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#info{font-size:12px;color:var(--mut);flex:1;min-width:130px}
+#cvWrap{flex:1;min-height:0;position:relative;overflow:hidden;background:#0a0910}
+#cv{position:absolute;inset:0}
+#txt{height:34vh;overflow:auto;border-top:1px solid var(--line);padding:6px 10px;font-size:12.5px}
+#txt .r{padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+#txt .r .w{font-weight:700;margin-right:6px;color:#f6dfa0}
+#txt .r .n{color:var(--mut);margin-right:6px}
+#txt .r.on{background:rgba(90,176,255,.14);border-radius:6px}
+</style>
+</head>
+<body>
+<header><h1>Логи игр</h1><a class="btn" href="index.html">← Играть</a><a class="btn" href="online.html">Лобби</a></header>
+<div class="list" id="list"><div class="empty">Загрузка…</div></div>
+<div id="viewer">
+  <div id="bar">
+    <button class="btn on" id="bPlay">▶</button>
+    <button class="btn" id="bStep">Шаг</button>
+    <button class="btn" id="bReset">⟲</button>
+    <span id="info"></span>
+    <button class="btn" id="bClose">✕</button>
+  </div>
+  <div id="cvWrap"><canvas id="cv"></canvas></div>
+  <div id="txt"></div>
+</div>
+<script src="rules.js"></script>
+<script src="sync.js"></script>
+<script>
+(function(){
+'use strict';
+var SUPA={ url:'https://udemicurbreqxssiodts.supabase.co', key:'sb_publishable_VXBpYy7p9T5BFhjCSXe8lw__bQNJAlU' };
+var D=window.DICE||{};
+function api(path){
+  return fetch(SUPA.url+'/rest/v1'+path, { headers:{ 'apikey':SUPA.key, 'Authorization':'Bearer '+SUPA.key } })
+    .then(function(r){ return r.text().then(function(t){ if(!r.ok) throw new Error('HTTP '+r.status+' '+t.slice(0,120)); return t?JSON.parse(t):null; }); });
+}
+function esc(s){ return String(s==null?'':s).replace(/[&<>]/g,function(c){ return c==='&'?'&amp;':c==='<'?'&lt;':'&gt;'; }); }
+function fmtDate(t){ try{ return new Date(t).toLocaleString('ru-RU'); }catch(e){ return ''; } }
+function mapName(k){ var m=D.MAPS&&D.MAPS.filter(function(x){ return x.key===k; })[0]; return m? m.title : (k||'?'); }
+
+/* ── список ── */
+var listEl=document.getElementById('list');
+function loadList(){
+  api('/logs?select=id,nick,map,comment,created_at,winner,players&order=created_at.desc&limit=100').then(function(rows){
+    listEl.innerHTML='';
+    if(!(rows&&rows.length)){ listEl.appendChild(el('div','empty','Логов пока нет. В игре открой «Лог» → «Отправить на сервер».')); return; }
+    rows.forEach(function(r){
+      var c=el('div','card'); var cm=el('div','cm');
+      cm.appendChild(el('div','ct','Карта '+String(r.map||'').replace('m','')+' · '+(r.nick||'игрок')+(r.winner?(' · 🏆 '+(r.players||[]).filter(function(p){return p.name===r.winner;}).map(function(p){return p.name;})[0]||''):'')));
+      cm.appendChild(el('div','cs',(r.comment||'без комментария')+' · '+fmtDate(r.created_at)));
+      c.appendChild(cm);
+      var b=el('button','btn on','▶ Смотреть'); b.onclick=function(){ openLog(r.id); }; c.appendChild(b);
+      listEl.appendChild(c);
+    });
+  }).catch(function(e){ listEl.innerHTML=''; listEl.appendChild(el('div','empty','Не удалось загрузить логи: '+esc(e.message||e)+'<br><span class="cs">Схема logs ещё не выполнена в Supabase?</span>')); });
+}
+function el(tag, cls, html){ var e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; }
+
+/* ── проигрывание ── */
+var M=null, row=null, events=[], idx=0, pos=[], cur=0, playing=false, timer=0;
+var cv=document.getElementById('cv'), ctx=cv.getContext('2d'), txtEl=document.getElementById('txt'),
+    viewer=document.getElementById('viewer'), info=document.getElementById('info');
+var minC=0,maxC=0,minR=0,maxR=0,cols=1,rows=1,step=40,ox=0,oy=0;
+var COL=['#7ad47a','#7ec8ff','#f2d06b','#ff9a3c','#c98cff','#e5564a','#5fd0b8'];
+function nodeXY(id){ var n=M.byId[id]; if(!n) return {x:ox,y:oy}; return { x:ox+(n.col-minC)*step, y:oy+(n.row-minR)*step }; }
+function shortLabel(n){ switch(n.t){
+  case 'start': return 'СТАРТ'; case 'finish': return 'ФИНИШ'; case 'fwd': return '+ '+(n.v||2); case 'back': return '− '+(n.v||2);
+  case 'skip': return 'проп'; case 'item': return '🎁'; case 'chest': return '🧰'; case 'trap': return '⚔'; case 'home': return '⤺';
+  case 'portal': return '🌀'; case 'junction': return '🔀'; case 'light': return '🚦'; default: return ''; } }
+function cellColor(n){ switch(n.t){
+  case 'start': return '#2f7d4f'; case 'finish': return '#c9a13a'; case 'fwd': return '#2f6d4a'; case 'back': return '#8a3b3b';
+  case 'skip': return '#33313f'; case 'home': return '#6a4a8a'; case 'portal': return '#4a5f8a'; case 'junction': return '#5a5a2f';
+  case 'light': return '#5a2f2f'; case 'item': return '#3a3350'; case 'chest': return '#4a3f2a'; case 'trap': return '#4a2f2f'; default: return '#26232f'; } }
+
+function build(){
+  var key=row.map||'m1', mi=-1; (D.MAPS||[]).forEach(function(x,i){ if(x.key===key) mi=i; });
+  M=D.MAPS[mi>=0?mi:0]; if(!M){ alert('нет карты'); return; }
+  var xs=M.nodes.map(function(n){return n.col;}), ys=M.nodes.map(function(n){return n.row;});
+  minC=Math.min.apply(null,xs); maxC=Math.max.apply(null,xs); minR=Math.min.apply(null,ys); maxR=Math.max.apply(null,ys);
+  cols=maxC-minC+1; rows=maxR-minR+1;
+  events=(row.events||[]).slice(); idx=0; pos=[]; cur=0; txtEl.innerHTML='';
+  var pls=row.players||[]; for(var i=0;i<pls.length;i++) pos.push(M.start);
+  resize(); draw(); setInfo();
+}
+function resize(){ var w=cv.parentNode.clientWidth, h=cv.parentNode.clientHeight; cv.width=w; cv.height=h;
+  step=Math.min(w/cols, h/rows)*0.82; ox=(w-cols*step)/2+step/2; oy=(h-rows*step)/2+step/2; }
+function draw(){
+  if(!M) return; var w=cv.width, h=cv.height; ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,w,h);
+  /* связи */
+  ctx.strokeStyle='rgba(180,170,150,.18)'; ctx.lineWidth=1;
+  M.nodes.forEach(function(n){ if(n.next!=null){ var a=nodeXY(n.id), b=nodeXY(n.next); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); }
+    if(n.t==='junction' && n.alt!=null){ var a2=nodeXY(n.id), b2=nodeXY(n.alt); ctx.save(); ctx.setLineDash([3,3]); ctx.strokeStyle='rgba(95,208,184,.4)'; ctx.beginPath(); ctx.moveTo(a2.x,a2.y); ctx.lineTo(b2.x,b2.y); ctx.stroke(); ctx.restore(); }
+    if(n.t==='portal' && n.pair!=null){ var a3=nodeXY(n.id), b3=nodeXY(n.pair); ctx.save(); ctx.setLineDash([2,4]); ctx.strokeStyle='rgba(150,120,210,.4)'; ctx.beginPath(); ctx.moveTo(a3.x,a3.y); ctx.lineTo(b3.x,b3.y); ctx.stroke(); ctx.restore(); } });
+  /* клетки */
+  var r=step*0.32;
+  M.nodes.forEach(function(n){ var p=nodeXY(n.id); ctx.fillStyle=cellColor(n); ctx.strokeStyle='rgba(233,200,119,.25)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(p.x-r,p.y); ctx.arcTo(p.x+r,p.y,p.x+r,p.y+r,r); ctx.arcTo(p.x+r,p.y+r,p.x-r,p.y+r,r); ctx.arcTo(p.x-r,p.y+r,p.x-r,p.y,r); ctx.arcTo(p.x-r,p.y,p.x+r,p.y,r); ctx.closePath(); ctx.fill(); ctx.stroke();
+    var lb=shortLabel(n); if(lb){ ctx.fillStyle='#efe6d6'; ctx.font='700 '+Math.max(8,Math.round(step*0.22))+'px Segoe UI'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(lb, p.x, p.y); } });
+  /* маркеры */
+  var pls=row.players||[];
+  pos.forEach(function(nid,i){ var p=nodeXY(nid); var col=COL[i%COL.length];
+    ctx.beginPath(); ctx.arc(p.x, p.y-step*0.34, Math.max(7, step*0.22), 0, 6.283); ctx.fillStyle=col; ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle=(i===cur?'#fff':'rgba(0,0,0,.5)'); ctx.stroke();
+    ctx.fillStyle='#10131a'; ctx.font='800 '+Math.max(8,Math.round(step*0.20))+'px Segoe UI'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(String(i+1), p.x, p.y-step*0.34);
+  });
+}
+function setInfo(){ var pls=row.players||[]; var c=pls[cur]; info.textContent=(M?M.title+' · ':'')+'шаг '+idx+'/'+events.length+(c?(' · ход: '+c.name):''); }
+function stepOnce(){
+  if(idx>=events.length){ stop(); return; }
+  var ev=events[idx++];
+  if(ev.t==='pos'){ pos=(ev.p||[]).slice(); cur=ev.c||0; }
+  else if(ev.t==='log'){ var d=el('div','r'); d.innerHTML='<span class="n">'+(ev.n||'')+'</span><span class="w">'+esc(ev.who||'')+'</span>'+esc(ev.txt||'');
+    var prev=txtEl.querySelector('.on'); if(prev) prev.classList.remove('on'); d.classList.add('on'); txtEl.appendChild(d); txtEl.scrollTop=txtEl.scrollHeight; }
+  draw(); setInfo();
+}
+function play(){ if(playing) return; if(idx>=events.length) reset(); playing=true; document.getElementById('bPlay').textContent='⏸';
+  timer=setInterval(function(){ stepOnce(); if(idx>=events.length) stop(); }, 550); }
+function stop(){ playing=false; if(timer){ clearInterval(timer); timer=0; } var b=document.getElementById('bPlay'); if(b) b.textContent='▶'; }
+function reset(){ stop(); idx=0; pos=(row.players||[]).map(function(){ return M.start; }); cur=0; txtEl.innerHTML=''; draw(); setInfo(); }
+function openLog(id){
+  api('/logs?id=eq.'+id+'&select=*').then(function(rows){ row=rows&&rows[0]; if(!row){ alert('лог не найден'); return; }
+    document.getElementById('bPlay').textContent='▶'; document.getElementById('bPlay').classList.add('on');
+    viewer.style.display='flex'; build(); setTimeout(function(){ resize(); draw(); }, 30); setTimeout(play, 300);
+  }).catch(function(e){ alert('Не удалось открыть лог: '+(e.message||e)); });
+}
+
+/* ── управление ── */
+document.getElementById('bPlay').onclick=function(){ if(playing) stop(); else play(); };
+document.getElementById('bStep').onclick=function(){ stop(); stepOnce(); };
+document.getElementById('bReset').onclick=reset;
+document.getElementById('bClose').onclick=function(){ stop(); viewer.style.display='none'; };
+window.addEventListener('resize', function(){ if(M && viewer.style.display==='flex'){ resize(); draw(); } });
+loadList();
+})();
+</script>
+</body>
+</html>

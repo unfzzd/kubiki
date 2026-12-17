@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Кубики · Меню</title>
+<style>
+:root{--bg:#0a0910;--panel:#141221;--panel2:#1b1830;--line:rgba(233,200,119,.22);--gold:#e9c877;--gold2:#f6dfa0;--txt:#efe6d6;--mut:#9a8f7e;--blue:#3aa0ff;--red:#e5564a;--org:#ff9a3c;--teal:#5fd0b8;--green:#5fbf7a;--purple:#b07ad6}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(120% 60% at 50% 0%,#1a1530 0%,var(--bg) 60%);color:var(--txt);font-family:"Segoe UI",system-ui,Arial,sans-serif;user-select:none;-webkit-user-select:none;overflow:hidden}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;height:100dvh;max-width:640px;margin:0 auto}
+.badge{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:20px;border:1px solid var(--line);color:var(--mut)}
+.proto{position:fixed;left:8px;top:6px;z-index:20;font-size:10px;color:#6a6476}
+.resbtn{position:fixed;right:104px;top:5px;z-index:20;font:inherit;font-size:10.5px;color:#8fd0b0;background:none;border:none;text-decoration:underline;cursor:pointer;padding:2px 4px;display:none}
+#resModal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(6,4,10,.88);z-index:23}
+#resModal .setbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;width:min(430px,94vw);display:flex;flex-direction:column;overflow:hidden;max-height:96vh}
+#resModal .sethd{padding:9px 12px}
+#resModal .sethd h2{font-size:15px}
+#resModal .setbody{padding:10px 12px;gap:5px}
+.resitem{padding:5px 0;border-bottom:1px dashed var(--line)}
+.resitem .rt{display:flex;justify-content:space-between;gap:8px;font-size:12px}
+.resitem .rt .v{color:var(--mut);white-space:nowrap;font-size:11px}
+.resitem .rnote{font-size:9.5px;color:#6a6476;margin-top:2px}
+/* ── профиль (верхняя половина): слева юнит во весь рост, справа инфа ── */
+#profile{flex:1 1 48%;min-height:0;display:flex;flex-direction:row;align-items:stretch;gap:10px;padding:10px 12px 4px;position:relative;overflow:hidden}
+#profile .glow{position:absolute;top:-40%;left:20%;transform:translateX(-50%);width:120%;height:90%;background:radial-gradient(closest-side,rgba(233,200,119,.20),transparent 70%);pointer-events:none}
+.pava{position:relative;flex:0 0 46%;display:flex;align-items:flex-end;justify-content:center;min-width:0;z-index:1}
+.pava canvas{display:block;width:100%;height:100%;image-rendering:pixelated;filter:drop-shadow(0 10px 16px rgba(0,0,0,.55))}
+.pava .emoji{font-size:74px;display:none;align-items:center;justify-content:center;height:100%}
+.pinfo{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px;z-index:1}
+.pname{font-size:22px;font-weight:800;color:var(--gold2);line-height:1.1}
+.ptitle{font-size:12.5px;color:var(--mut)}
+.prow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px 10px;font-size:12px;font-weight:700}
+.chip b{color:var(--gold2)}
+.xp{width:100%;height:9px;border-radius:6px;background:#241f36;overflow:hidden;border:1px solid var(--line)}
+.xp i{display:block;height:100%;background:linear-gradient(90deg,#c99a3a,#f6dfa0)}
+.xplab{font-size:11px;color:var(--mut)}
+.resbars{display:flex;flex-direction:column;gap:3px;margin-top:2px;border-top:1px dashed var(--line);padding-top:6px}
+.reslab{font-size:10.5px;color:var(--mut)}
+.reslab b{color:var(--txt)}
+.resbar{width:100%;height:6px;border-radius:5px;background:#241f36;overflow:hidden;border:1px solid var(--line);margin-top:1px}
+.resbar i{display:block;height:100%;width:0;background:#5fbf7a;transition:width .3s}
+.pbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.invc.sel{border-color:var(--green);box-shadow:0 0 0 2px rgba(95,191,122,.45) inset}
+/* ── табы (нижняя половина) ── */
+#tabs{flex:1 1 54%;min-height:0;display:flex;flex-direction:column;background:rgba(8,6,12,.55);border-top:1px solid var(--line);border-radius:18px 18px 0 0}
+#tabBar{display:flex;gap:4px;padding:8px 8px 4px}
+.tab{flex:1;background:transparent;border:1px solid transparent;color:var(--mut);font:inherit;font-size:11px;font-weight:700;border-radius:12px;padding:7px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.1}
+.tab .ic{font-size:18px}
+.tab.on{background:var(--panel2);border-color:var(--line);color:var(--gold2)}
+#tabContent{flex:1;overflow:auto;padding:8px 12px calc(14px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.list{display:flex;flex-direction:column;gap:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:11px 13px;display:flex;align-items:center;gap:11px}
+.card .ca{width:46px;height:54px;border-radius:11px;background:#0f0d18;display:flex;align-items:center;justify-content:center;font-size:22px;flex:0 0 auto;overflow:hidden}
+.card .ca canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+.card .cm{flex:1;min-width:0}
+.card .ct{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .cs{font-size:11.5px;color:var(--mut)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.d-on{background:var(--green)}.d-game{background:var(--org)}.d-off{background:#5b5a6b}
+.big{display:block;width:100%;border:none;border-radius:14px;padding:14px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;margin:8px 0}
+.b-main{background:linear-gradient(#f6dfa0,#d8b45c);color:#1a1206}
+.learn{display:flex;flex-direction:column;align-items:center;gap:2px}
+.learn .lsub{font-size:11px;font-weight:700;opacity:.85}
+.b-alt{background:var(--panel2);border:1px solid var(--line)!important;color:var(--txt)}
+.mini{background:var(--panel2);border:1px solid var(--line);color:var(--txt);font:inherit;font-size:12px;font-weight:700;border-radius:10px;padding:7px 11px;cursor:pointer}
+.mini.on{background:linear-gradient(#f6dfa0,#d8b45c);color:#1a1206;border-color:#fff0c0}
+.qrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px;background:var(--panel);border:1px solid var(--line);border-radius:13px}
+.qrow.done{background:rgba(95,191,122,.08);border-color:rgba(95,191,122,.4)}
+.qt{color:var(--org);font-weight:700;font-size:13.5px}
+.qs{font-weight:800;font-size:12px;white-space:nowrap;color:#6a6476}
+.qrow.done .qs{color:var(--green)}
+.promo{margin:10px 0;padding:13px;border-radius:13px;background:linear-gradient(160deg,#20402a,#123018);border:1px solid #3f8f57;color:#c8f0d4;font-size:13.5px;text-align:center}
+.promo b{color:#ffd23b;font-size:17px;letter-spacing:1px}
+.inv{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:9px}
+.invc{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:10px 8px;text-align:center;position:relative}
+.invc .ic{font-size:26px}
+.invc canvas{display:block;margin:0 auto 3px;width:66px;height:88px;image-rendering:pixelated}
+.invc .nm{font-size:11.5px;margin-top:3px}
+.invc .ct{position:absolute;top:6px;right:8px;font-size:11px;font-weight:800;color:#1a1206;background:var(--gold2);border-radius:9px;padding:1px 6px}
+.empty{color:var(--mut);text-align:center;padding:24px 0;font-size:13px}
+.load{color:var(--mut);text-align:center;padding:24px 0;font-size:13px}
+.spin{width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--gold);border-radius:50%;display:inline-block;animation:sp .8s linear infinite;vertical-align:middle;margin-right:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+#qrModal,#scanModal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(6,4,10,.86);z-index:20}
+#qrModal .qrbox,#scanModal .qrbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;width:min(320px,92vw);display:flex;flex-direction:column;overflow:hidden}
+.qrbody{display:flex;align-items:center;justify-content:center;padding:14px}
+.qrbody canvas{width:260px;height:260px;image-rendering:pixelated;background:#fff;border-radius:8px}
+#scanVideo{width:280px;height:280px;object-fit:cover;background:#000;border-radius:10px}
+.qlink{word-break:break-all;color:var(--mut);font-size:11px;text-align:center;padding:0 14px 14px}
+#scanInput{flex:1;min-width:0;background:#0f0d18;border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:9px;font:inherit;font-size:12px}
+.sethd{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.sethd h2{margin:0;font-size:16px;color:var(--gold);flex:1}
+.setbody{display:flex;flex-direction:column;gap:8px;padding:14px}
+.setbody .btn{width:100%;text-align:center;padding:11px;font-size:13.5px}
+#actModal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(6,4,10,.86);z-index:21}
+#actModal .setbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;width:min(340px,92vw);display:flex;flex-direction:column;overflow:hidden}
+#cfmModal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(6,4,10,.88);z-index:22}
+#cfmModal .setbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;width:min(340px,92vw);display:flex;flex-direction:column;overflow:hidden;max-height:80vh}
+.setbody input{width:100%;background:#0f0d18;border:1px solid var(--line);border-radius:10px;color:var(--txt);font:inherit;font-size:13px;padding:9px 10px}
+.cfmok{color:var(--green);font-weight:800;font-size:15px}
+.cfmbad{color:#e5564a;font-weight:800;font-size:15px}
+.cfmrow{display:flex;gap:8px;justify-content:space-between;font-size:13px;color:var(--txt)}
+.cfmrow .k{color:var(--mut)}
+.qcard .qsubs{margin-top:6px;display:flex;flex-direction:column;gap:4px}
+</style>
+</head>
+<body>
+<div class="proto" id="proto">прототип</div>
+<button class="resbtn" id="resBtn">Ресурсы</button>
+<button id="syncBtn" type="button" title="Связь с сервером / офлайн" style="position:fixed;right:8px;top:5px;z-index:30;font:inherit;font-size:11px;font-weight:800;padding:5px 10px;border-radius:20px;border:1px solid rgba(233,200,119,.35);background:rgba(12,10,18,.94);color:#efe6d6;cursor:pointer;white-space:nowrap">…</button>
+<div id="app">
+  <div id="profile"><div class="glow"></div></div>
+  <div id="tabs">
+    <div id="tabBar"></div>
+    <div id="tabContent"><div class="load">Загрузка…</div></div>
+  </div>
+</div>
+
+<div id="qrModal"><div class="qrbox">
+  <div class="sethd"><h2>📤 Профиль · QR</h2><button class="btn" id="qrClose">✕</button></div>
+  <div class="qrbody" id="qrBox"></div>
+  <div class="cs" style="text-align:center;padding:0 14px 14px;color:var(--mut)">Отсканируй камерой на другом устройстве — или просто открой ссылку ниже.</div>
+</div></div>
+<div id="scanModal"><div class="qrbox">
+  <div class="sethd"><h2>📷 Загрузить профиль</h2><button class="btn" id="scanClose">✕</button></div>
+  <div class="qrbody"><video id="scanVideo" playsinline muted></video><canvas id="scanCanvas" style="display:none"></canvas></div>
+  <div class="cs" id="scanHint" style="text-align:center;color:var(--mut);padding:0 12px 10px">Наведи камеру на QR-код.</div>
+  <div style="display:flex;gap:8px;padding:0 14px 10px"><input id="scanInput" placeholder="…или вставь ссылку / ID"><button class="btn on" id="scanGo">Открыть</button></div>
+  <div style="padding:0 14px 14px"><button class="btn" id="scanFileBtn" style="width:100%">🖼 Загрузить QR с телефона</button></div>
+  <input type="file" id="scanFile" accept="image/*" style="display:none">
+</div></div>
+<div id="actModal"><div class="setbox">
+  <div class="sethd"><h2 id="actTitle">Действия</h2><button class="btn" id="actClose">✕</button></div>
+  <div class="setbody" id="actBody"></div>
+</div></div>
+<div id="cfmModal"><div class="setbox">
+  <div class="sethd"><h2 id="cfmTitle">Подтверждение QR</h2><button class="btn" id="cfmClose">✕</button></div>
+  <div class="setbody" id="cfmBody"></div>
+</div></div>
+<div id="resModal"><div class="setbox">
+  <div class="sethd"><h2>♻️ Ресурсы · бесплатный план</h2><button class="btn" id="resClose">✕</button></div>
+  <div class="setbody" id="resBody"></div>
+</div></div>
+
+<script defer src="lib/qrcode.js"></script>
+<script defer src="lib/jsQR.js"></script>
+<script defer src="v3/anim.js"></script>
+<script defer src="v3/v3units.js"></script>
+<script src="sync.js"></script>
+<script>
+(function(){
+'use strict';
+window.onerror=function(m,s,l){ try{ var b=document.getElementById('tabContent'); if(b) b.innerHTML='<div class="empty">Ошибка загрузки: '+m+'<br><span class="cs">'+String(s||'')+':'+(l||'')+'</span></div>'; var p=document.getElementById('proto'); if(p) p.textContent='ошибка загрузки'; }catch(e){} return false; };
+/* заход по QR: ?claim=<токен> или ?q=<токен> — подтверждение (проверка на сервере); ?p=<id> — вход */
+try{ var _s=location.search||'';
+  var _c=/(?:[?&])claim=([0-9a-zA-Z]{4,40})/.exec(_s);
+  var _q=/(?:[?&])q=([0-9a-zA-Z]{4,40})/.exec(_s);
+  var _p=/(?:[?&])p=([0-9a-f-]{36})/i.exec(_s);
+  if(_c){ window.__claimTok=_c[1]; } else if(_q){ window.__claimTok=_q[1]; } else if(_p){ lsSet('diceProfileId', _p[1]); }
+  if(_c||_q||_p){ try{ localStorage.removeItem('diceNick'); }catch(e){} try{ history.replaceState(null,'',location.pathname); }catch(e){} }
+}catch(e){}
+/* ══════════════ СЛОЙ ДАННЫХ ══════════════
+   Если есть fetch и ключ — идём в Supabase (REST). Иначе (или при ошибке) — заглушки. */
+var SUPA = { url:'https://udemicurbreqxssiodts.supabase.co', key:'sb_publishable_VXBpYy7p9T5BFhjCSXe8lw__bQNJAlU' };
+/* API-база. Приоритет: localStorage.diceApiProxy → автопоиск /supa на своём домене → Supabase напрямую. */
+var _apiReady = (function(){
+  try { var ov = localStorage.getItem('diceApiProxy'); if(ov){ SUPA.url = String(ov).replace(/\/+$/,''); return Promise.resolve(); } } catch(e) {}
+  if(!/^https?:/.test(location.protocol)) return Promise.resolve();
+  var base = location.origin + '/supa';
+  return new Promise(function(res){
+    var done = false; var t = setTimeout(function(){ if(!done){ done = true; res(); } }, 1800);
+    try { fetch(base + '/rest/v1/', { method:'GET', cache:'no-store' }).then(function(r){
+      var ct = ''; try { ct = (r && r.headers && r.headers.get('content-type')) || ''; } catch(e){}
+      if(r && r.status > 0 && r.status < 500 && ct.indexOf('json') >= 0){ SUPA.url = base; try { localStorage.setItem('diceApiProxy', base); } catch(e) {} }
+      if(!done){ done = true; clearTimeout(t); res(); }
+    }, function(){ if(!done){ done = true; clearTimeout(t); res(); } }); } catch(e){ if(!done){ done=true; clearTimeout(t); res(); } }
+  });
+})();
+var CONFIG = { stubs: !(typeof fetch !== 'undefined' && SUPA && SUPA.key) };
+var ITEM_CAT = { perehod:['Прыжок','↑'], magic:['Магия','✦'], bonusdie:['Доп. кубик','d6'], shield:['Щит','🛡'], push:['Толчок','💥'], swap:['Обмен','🔁'] };
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+function saveProfCache(p){ try{ if(p) localStorage.setItem('diceProfileCache', JSON.stringify(p)); }catch(e){} }
+function loadProfCache(){ try{ var s=localStorage.getItem('diceProfileCache'); return s?JSON.parse(s):null; }catch(e){ return null; } }
+
+var STUB = {
+  profile: { name:'Игрок', hero:'orc', title:'Искатель приключений', level:7, xp:120, xpNext:200, coins:500, wins:3, games:10 },
+  players: [
+    { name:'Милана',  hero:'rat',  level:9, status:'on' },
+    { name:'Гоблин',  hero:'yeti', level:5, status:'game' },
+    { name:'Орко',    hero:'orc',  level:3, status:'on' },
+    { name:'Тётя Мотя', hero:'rat', level:12, status:'off' }
+  ],
+  inventory: [
+    { id:'perehod', name:'Прыжок',    icon:'↑',  count:2 },
+    { id:'magic',   name:'Магия',     icon:'✦',  count:1 },
+    { id:'bonusdie',name:'Доп. кубик',icon:'d6', count:3 },
+    { id:'shield',  name:'Щит',       icon:'🛡', count:1 },
+    { id:'push',    name:'Толчок',    icon:'💥', count:0 },
+    { id:'swap',    name:'Обмен',     icon:'🔁', count:2 }
+  ]
+};
+
+function stub(path){
+  return new Promise(function(res){ setTimeout(function(){ res(JSON.parse(JSON.stringify(STUB[path]||{}))); }, 350+Math.random()*350); });
+}
+/* ── анонимная сессия + REST (PostgREST) ── */
+var sessionCache = null, myUid = null, curMatch = null, roomTimer = 0;
+function fetchTO(url, opts, ms){ opts = opts || {}; var ctrl = null;
+  try { if(typeof AbortController === 'function'){ ctrl = new AbortController(); opts.signal = ctrl.signal; } } catch(e){}
+  var p = fetch(url, opts);
+  if(ctrl){ var t = setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, ms || 12000);
+    p = p.then(function(r){ clearTimeout(t); return r; }, function(e){ clearTimeout(t); throw e; }); }
+  return p; }
+var _sessionP = null;
+function ensureSession(){
+  if(sessionCache) return Promise.resolve(sessionCache);
+  var s = lsGet('diceSession'); if(s){ try{ sessionCache = JSON.parse(s); if(sessionCache && sessionCache.access_token) return Promise.resolve(sessionCache); }catch(e){} }
+  if(_sessionP) return _sessionP;
+  _sessionP = fetchTO(SUPA.url+'/auth/v1/signup', { method:'POST', headers:{ 'apikey':SUPA.key, 'Content-Type':'application/json' }, body:'{"data":{},"gotrue_meta_security":{}}' }, 12000)
+    .then(function(r){ return r.json(); })
+    .then(function(j){ if(!j || !j.access_token) throw new Error('вход не удался: '+((j&&(j.msg||j.error_code))||'?')); sessionCache={ access_token:j.access_token, refresh_token:j.refresh_token, user:j.user }; lsSet('diceSession', JSON.stringify(sessionCache)); return sessionCache; });
+  _sessionP.then(function(){ _sessionP = null; }, function(){ _sessionP = null; });
+  return _sessionP;
+}
+function refreshSession(){
+  var s = sessionCache; try{ if(!s) s = JSON.parse(lsGet('diceSession')||'null'); }catch(e){}
+  if(!s || !s.refresh_token){ sessionCache=null; return ensureSession(); }
+  return fetchTO(SUPA.url+'/auth/v1/token?grant_type=refresh_token', { method:'POST', headers:{ 'apikey':SUPA.key, 'Content-Type':'application/json' }, body:JSON.stringify({ refresh_token:s.refresh_token }) }, 12000)
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(j){ if(j && j.access_token){ sessionCache={ access_token:j.access_token, refresh_token:j.refresh_token, user:j.user }; lsSet('diceSession', JSON.stringify(sessionCache)); return sessionCache; } sessionCache=null; return ensureSession(); });
+}
+function token(){ return (sessionCache && sessionCache.access_token) ? sessionCache.access_token : SUPA.key; }
+function rest(path, opts, _retry){
+  opts = opts || {};
+  var headers = { 'apikey': SUPA.key, 'Authorization': 'Bearer '+token() };
+  if(opts.body) headers['Content-Type'] = 'application/json';
+  if(opts.prefer) headers['Prefer'] = opts.prefer;
+  var delays = [0, 500, 1500];   /* коротко и быстро: Cloudflare-челлендж падает мгновенно (redirect:error) */
+  function attempt(n){
+    return fetchTO(SUPA.url + '/rest/v1' + path, { method: opts.method || 'GET', headers: headers, body: opts.body ? JSON.stringify(opts.body) : undefined, redirect: 'error', cache: 'no-store' }, 7000)
+      .then(function(r){
+        if(r.status === 401 && !_retry) return refreshSession().then(function(){ return rest(path, opts, true); });
+        if(!r.ok) return r.text().then(function(t){ throw new Error('HTTP '+r.status+' '+t.slice(0,120)); });
+        return r.text().then(function(t){ return t ? JSON.parse(t) : null; });
+      })
+      .catch(function(e){
+        var http = /^HTTP \d/.test(String((e&&e.message)||''));
+        if(!http && n < delays.length - 1) return new Promise(function(res){ setTimeout(res, delays[n+1]); }).then(function(){ return attempt(n+1); });
+        throw e;
+      });
+  }
+  return attempt(0);
+}
+function mapProf(r){ return { id:r.id, role:r.role||'user', name:r.nick, hero:r.hero||'orc', title:r.title||'Искатель', level:r.level||1, xp:r.xp||0, xpNext:r.xp_next||200, coins:r.coins||0, wins:r.wins||0, games:r.games||0, skin:r.skin||null, skins:r.skins||[], qr:r.qr||'', tut:!!(r.tutorial && r.tutorial.completed_at) }; }
+function randToken(){ return Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6); }
+var api = {
+  profile: function(){
+    if(CONFIG.stubs) return stub('profile');
+    function byId(id){ return rest('/profiles?id=eq.'+id+'&select=*').then(function(r){ return (r&&r[0])||null; }); }
+    function use(row){ if(!row) return null; myUid=row.id; lsSet('diceProfileId', myUid); return mapProf(row); }
+    var chain = Promise.resolve(null);
+    if(window.__loginQ){ chain = rest('/profiles?qr=eq.'+encodeURIComponent(window.__loginQ)+'&select=*').then(function(r){ window.__loginQ=null; return (r&&r[0])||null; }); }
+    return chain.then(function(row){ if(row) return use(row);
+      var pid=lsGet('diceProfileId'); return pid?byId(pid):null;
+    }).then(function(row){ if(row) return use(row);
+      return ensureSession().then(function(s){ return byId(s.user.id).then(function(row2){ if(row2) return use(row2);
+        var uid=s.user.id, nick=lsGet('diceNick')||('Игрок'+(Math.floor(Math.random()*900)+100)); lsSet('diceNick',nick);
+        return rest('/profiles', { method:'POST', prefer:'return=representation', body:{ id:uid, nick:nick, hero:'orc', role:'user', qr:randToken(), skins:[ starterSkin(), giftSkin() ], skin: starterSkin() } }).then(function(rr){
+          if(!rr || !rr[0]) throw new Error('профиль не создан'); return use(rr[0]);
+        }); }); });
+    });
+  },
+  players: function(){
+    if(CONFIG.stubs) return stub('players');
+    return ensureSession().then(function(){ return rest('/profiles?select=*&order=last_seen.desc&limit=50'); })
+      .then(function(rows){ return (rows||[]).map(function(r){ return { id:r.id, name:r.nick, hero:r.hero, level:r.level, role:r.role||'user', skin:r.skin||null, skins:r.skins||[], qr:r.qr||'', last_seen:r.last_seen, me:(r.id===myUid), coins:r.coins||0, xp:r.xp||0, xpNext:r.xp_next||200, wins:r.wins||0, games:r.games||0, tut:!!(r.tutorial && r.tutorial.completed_at) }; }); });
+  },
+  inventory: function(){
+    if(CONFIG.stubs) return stub('inventory');
+    return ensureSession().then(function(s){ return rest('/inventory?select=*&profile_id=eq.'+s.user.id); })
+      .then(function(rows){ return (rows||[]).map(function(r){ var c=ITEM_CAT[r.item]||[r.item,'?']; return { id:r.item, name:c[0], icon:c[1], count:r.count }; }); });
+  },
+  quickMatch: function(){ return new Promise(function(res){ setTimeout(function(){ res({ ok:true, room:'room-'+((Math.random()*900)+100) }); }, 1500); }); },
+  quests: function(id){ if(CONFIG.stubs) return Promise.resolve([]); return ensureSession().then(function(){ return rest('/rpc/quest_mine', { method:'POST', body:{ p_profile:id } }); }); },
+  grantQuest: function(to,by,type,params){ if(CONFIG.stubs) return Promise.resolve({}); return ensureSession().then(function(){ return rest('/rpc/quest_grant', { method:'POST', body:{ p_to:to, p_by:by, p_type:type, p_params:params } }); }); },
+  claim: function(tok){ return ensureSession().then(function(){ return rest('/rpc/claim_check', { method:'POST', body:{ p_token:tok } }); }); }
+};
+/* активность профиля + синк скина в БД */
+function touchProfile(){ if(CONFIG.stubs || !myUid) return; rest('/profiles?id=eq.'+myUid, { method:'PATCH', prefer:'return=minimal', body:{ last_seen: new Date().toISOString() } }).catch(function(){}); }
+function setSkinDb(sk){ if(CONFIG.stubs || !myUid || !sk || !sk.u) return Promise.resolve(); return rest('/profiles?id=eq.'+myUid, { method:'PATCH', prefer:'return=minimal', body:{ skin: sk } }).catch(function(){}); }
+/* сообщить серверу о событии квеста (nick/skin — сервер сам проверит смену) */
+function questCompleted(task){ if(CONFIG.stubs || !myUid) return Promise.resolve(null);
+  return ensureSession().then(function(){ return rest('/rpc/quest_progress', { method:'POST', body:{ p_profile:myUid, p_map:task } }); })
+    .then(function(res){ if(res && res.length && typeof alert==='function'){ var g=0; res.forEach(function(x){ g+=(x&&x.gold)||0; }); alert('🎉 Квест выполнен!'+(g?(' +'+g+' 🪙'):'')); } if(activeTab==='quests') renderQuests(); refreshProfileCoins(); return res; })
+    .catch(function(){ return null; }); }
+function refreshProfileCoins(){ if(CONFIG.stubs || !myUid) return; rest('/profiles?id=eq.'+myUid+'&select=coins,xp,xp_next,level,wins,games,tutorial').then(function(r){ var x=r&&r[0]; if(x&&CURPROFILE){ CURPROFILE.coins=x.coins||0; CURPROFILE.level=x.level||CURPROFILE.level; CURPROFILE.xp=x.xp||0; CURPROFILE.xpNext=x.xp_next||CURPROFILE.xpNext; CURPROFILE.wins=x.wins||CURPROFILE.wins; CURPROFILE.games=x.games||CURPROFILE.games; CURPROFILE.tut=!!(x.tutorial && x.tutorial.completed_at); renderProfile(CURPROFILE); if(activeTab==='play' && !curMatch) renderPlay(); } }).catch(function(){}); }
+var heartbeatTimer = 0;
+
+/* ── матчи/комнаты ── */
+var MAP_PLAYERS = { m1:2, m2:2, m3:2, m4:3, m5:3 };
+function mapNo(m){ return String(m||'m1').replace('m',''); }
+function maxPlayers(m){ return MAP_PLAYERS[m]||2; }
+function mkSlots(max){ var a=[]; for(var i=0;i<max;i++) a.push(i===0?'human':'ai'); return a; }
+function ensureProfile(){ return CONFIG.stubs ? Promise.resolve() : api.profile().catch(function(){}); }
+function takenSeats(m){ return (m.match_players||[]).map(function(p){ return p.seat; }); }
+function firstFreeHumanSeat(m){ var slots=m.slots||[]; var max=m.max_players||slots.length||2; var taken=takenSeats(m);
+  for(var i=0;i<max;i++){ if((slots[i]||'ai')==='human' && taken.indexOf(i)<0) return i; } return -1; }
+function freeHumanCount(m){ var slots=m.slots||[]; var max=m.max_players||slots.length||2; var taken=takenSeats(m); var n=0;
+  for(var i=0;i<max;i++){ if((slots[i]||'ai')==='human' && taken.indexOf(i)<0) n++; } return n; }
+function openRooms(){
+  if(CONFIG.stubs) return Promise.resolve([]);
+  return ensureSession().then(function(){ return rest('/matches?status=eq.open&select=id,map,max_players,slots,created_at,match_players(seat)&order=created_at.desc&limit=20'); })
+    .then(function(rows){ return (rows||[]).map(function(m){ return { id:m.id, map:m.map, max:m.max_players||2, joined:(m.match_players||[]).length, free:freeHumanCount(m) }; })
+      .filter(function(m){ return m.free>0; }); });
+}
+function joinRoom(id){
+  return ensureProfile().then(function(){ return ensureSession(); }).then(function(){
+    return rest('/matches?id=eq.'+id+'&select=slots,max_players,match_players(seat)').then(function(r){
+      var m=r&&r[0]; if(!m) throw new Error('комната закрыта');
+      var seat=firstFreeHumanSeat(m); if(seat<0) throw new Error('нет свободных мест');
+      return rest('/match_players?on_conflict=match_id,profile_id', { method:'POST', prefer:'resolution=merge-duplicates', body:[{ match_id:id, profile_id:myUid, seat:seat }] });
+    });
+  }).then(function(){ curMatch=id; setSavedMatch(id); startRoomPoll(); renderRoom(); return id; });
+}
+function createMatch(map){
+  map=map||'m1'; var max=maxPlayers(map), slots=mkSlots(max);
+  return ensureProfile().then(function(){ return ensureSession(); }).then(function(){
+    return rest('/matches', { method:'POST', prefer:'return=representation', body:{ host:myUid, map:map, status:'open', max_players:max, slots:slots } }).then(function(r){
+      var id=r[0].id;
+      return rest('/match_players', { method:'POST', body:[{ match_id:id, profile_id:myUid, seat:0 }] }).then(function(){ return id; });
+    });
+  }).then(function(id){ curMatch=id; setSavedMatch(id); startRoomPoll(); renderRoom(); return id; });
+}
+function matchState(id){
+  return ensureSession().then(function(){ return rest('/matches?id=eq.'+id+'&select=id,map,status,host,max_players,slots,match_players(seat,profile_id,profiles(nick,hero,skin,level))'); })
+    .then(function(r){ return (r&&r[0])||null; });
+}
+/* ── комната переживает перезагрузку лобби ── */
+function setSavedMatch(id){ if(id) lsSet('diceMatch', id); else { try{ localStorage.removeItem('diceMatch'); }catch(e){} } }
+function restoreRoom(){
+  if(CONFIG.stubs || !myUid) return Promise.resolve();
+  /* комната привязана к АККАУНТУ на сервере, а не к localStorage — чтобы один и тот же акк
+     видел свою комнату с любого фронтенда/домена */
+  return ensureSession().then(function(){
+    return rest('/match_players?profile_id=eq.'+myUid+'&select=match_id,joined_at,matches(id,status,created_at)&order=joined_at.desc&limit=20');
+  }).then(function(rows){
+    var pick=null;
+    (rows||[]).forEach(function(r){ var mt = Array.isArray(r.matches)? r.matches[0] : r.matches; if(!pick && mt && (mt.status==='open'||mt.status==='playing')) pick=mt; });
+    if(!pick){ setSavedMatch(null); return; }
+    curMatch=pick.id; setSavedMatch(pick.id); startRoomPoll();
+  }).catch(function(){
+    var id=lsGet('diceMatch'); if(!id) return;
+    matchState(id).then(function(m){ if(m && (m.match_players||[]).some(function(x){ return x.profile_id===myUid; })){ curMatch=id; startRoomPoll(); } });
+  });
+}
+function setSlot(seat, type){
+  return matchState(curMatch).then(function(m){ if(!m) return; var slots=(m.slots||[]).slice(); slots[seat]=type;
+    return rest('/matches?id=eq.'+curMatch, { method:'PATCH', prefer:'return=minimal', body:{ slots: slots, updated_at: new Date().toISOString() } }).then(renderRoom); }).catch(function(){});
+}
+function setStatus(st){ return rest('/matches?id=eq.'+curMatch, { method:'PATCH', prefer:'return=minimal', body:{ status:st, updated_at: new Date().toISOString() } }).then(renderRoom).catch(function(){}); }
+function leaveRoom(){
+  var id=curMatch; curMatch=null; setSavedMatch(null); stopRoomPoll();
+  if(!id || CONFIG.stubs) return renderPlay();
+  matchState(id).then(function(m){
+    if(m && m.host===myUid) return rest('/matches?id=eq.'+id, { method:'DELETE' });   /* хост → комната удаляется */
+    return rest('/match_players?match_id=eq.'+id+'&profile_id=eq.'+myUid, { method:'DELETE' });
+  }).catch(function(){}).then(renderPlay);
+}
+function startRoomPoll(){ if(roomTimer) return; roomTimer=setInterval(function(){ if(activeTab==='play' && curMatch) renderRoom(); }, 2500); }
+function stopRoomPoll(){ if(roomTimer){ clearInterval(roomTimer); roomTimer=0; } }
+
+/* ── юниты v3 + скины ── */
+var SPR={}, v3ready=false;
+var UNIT_LIST=['punk','police','mage','yeti','rat','orc'];
+var UNIT_RU={ punk:'Неформал', police:'Коп', mage:'Маг', yeti:'Йети', rat:'Крыса', orc:'Орк', skeleton:'Скелет' };
+function loadUnits(){ if(!(window.V7&&V7.v3)) return; V7.v3.load().then(function(){ (V7.v3.mods||[]).forEach(function(m){ SPR[m.id]=m.mod; }); v3ready=true; onUnitsReady(); }).catch(function(){}); }
+function onUnitsReady(){ paintAllAvatars(); if(typeof activeTab!=='undefined' && activeTab==='inventory') openTab('inventory'); }
+
+function giftSkin(){ return { u:UNIT_LIST[(Math.random()*UNIT_LIST.length)|0], s:'S'+Math.random().toString(36).slice(2,7), status:'подарок', t:Date.now() }; }
+function starterSkin(){ return { u:'orc', s:'Стартовый', status:'стартовый', t:0 }; }
+function lsSkins(){ try{ return JSON.parse(localStorage.getItem('diceSkins')||'[]'); }catch(e){ return []; } }
+function mySkins(){ var db=(CURPROFILE&&CURPROFILE.skins)||[]; var ls=lsSkins(); var out=db.slice();
+  ls.forEach(function(s){ if(!out.some(function(x){ return x.u===s.u && x.s===s.s; })) out.push({ u:s.u, s:s.s, status:s.status||'подарок' }); });
+  if(!out.length) out.push(starterSkin()); return out; }
+function activeSkin(){ var s=(CURPROFILE&&CURPROFILE.skin); if(s && s.u) return s; var a=mySkins(); return a[0]||starterSkin(); }
+function skinStatus(sk){ return (sk&&sk.status)||''; }
+function setSkinSel(sk){ if(!sk) return; if(CURPROFILE) CURPROFILE.skin=sk; try{ localStorage.setItem('diceSkin', JSON.stringify(sk)); }catch(e){}
+  saveProfCache(CURPROFILE);
+  if(CURPROFILE) renderProfile(CURPROFILE);
+  if(typeof activeTab!=='undefined' && activeTab==='inventory') renderInv(lastItems);
+  if(window.DICESYNC && DICESYNC.isOffline()){ DICESYNC.add('skin','Скин: '+(UNIT_RU[sk.u]||sk.u), { skin:sk }); refreshPlayersIfOpen(); return; }
+  setSkinDb(sk).then(function(){ return questCompleted('skin'); }).then(refreshPlayersIfOpen); }
+var lastItems = [];
+function refreshPlayersIfOpen(){ if(activeTab==='players') api.players().then(renderPlayers).catch(function(){}); }
+
+/* ── профиль: QR (сохранить/загрузить) ── */
+var scanRaf=0, scanStream=null;
+function linkFor(p){ p=p||CURPROFILE||{}; if(p.qr) return location.origin + location.pathname + '?q=' + p.qr; if(p.id) return location.origin + location.pathname + '?p=' + p.id; return location.origin + location.pathname; }
+function showQRFor(url, caption){
+  var box=$('#qrBox'); box.innerHTML='';
+  var cv=document.createElement('canvas'); box.appendChild(cv);
+  var px=280, margin=14, capH= caption? 54:0;
+  try{ var qr=qrcode(0,'M'); qr.addData(url); qr.make();
+    var n=qr.getModuleCount(), cell=(px-2*margin)/n;
+    cv.width=px; cv.height=px+capH; var c=cv.getContext('2d'); c.fillStyle='#fff'; c.fillRect(0,0,cv.width,cv.height);
+    if(caption){ c.fillStyle='#111'; c.font='bold 14px "Segoe UI",Arial'; c.textAlign='center'; c.textBaseline='middle';
+      var lines=String(caption).split('\n'); var y0=capH/2-(lines.length-1)*9;
+      lines.forEach(function(ln,i){ c.fillText(ln, px/2, y0+i*18); }); }
+    c.fillStyle='#000';
+    for(var r=0;r<n;r++) for(var col=0;col<n;col++){ if(qr.isDark(r,col)) c.fillRect(margin+Math.round(col*cell), capH+margin+Math.round(r*cell), Math.ceil(cell), Math.ceil(cell)); }
+  }catch(e){}
+  box.appendChild(el('div','qlink', url));
+  $('#qrModal').style.display='flex';
+}
+function showQR(){ if(!(CURPROFILE && (CURPROFILE.id||myUid))){ if(typeof alert==='function') alert('Профиль ещё не загружен'); return; } showQRFor(linkFor(CURPROFILE), 'Логин '+(CURPROFILE.name||'')); }
+
+/* ── подтверждение QR (проверка на сервере: квест или логин) ── */
+function showConfirm(tok){
+  var m=document.getElementById('cfmModal'), b=document.getElementById('cfmBody'), h=document.getElementById('cfmTitle');
+  if(!m||!b) return; if(h) h.textContent='Подтверждение QR';
+  b.innerHTML='<div class="load"><span class="spin"></span>Проверка…</div>'; m.style.display='flex';
+  api.claim(tok).then(function(j){ renderConfirm(j); }).catch(function(){ renderConfirm({ ok:false, error:'Ошибка проверки' }); });
+}
+function cfmRow(k,v){ var r=el('div','cfmrow'); r.appendChild(el('span','k',k)); r.appendChild(el('span','v',String(v==null?'':v))); return r; }
+function showInfo(title, rows){
+  var m=document.getElementById('cfmModal'), b=document.getElementById('cfmBody'), h=document.getElementById('cfmTitle');
+  if(!m||!b) return; if(h) h.textContent=title; b.innerHTML='';
+  (rows||[]).forEach(function(r){ b.appendChild(cfmRow(r[0], r[1])); });
+  m.style.display='flex';
+}
+function showStats(p){ if(!p) return;
+  showInfo('📊 Статы · '+(p.name||''), [
+    ['Уровень', p.level||1], ['Опыт', (p.xp||0)+' / '+(p.xpNext||200)],
+    ['Золото', '🪙 '+(p.coins||0)], ['Победы', (p.wins||0)+' / '+(p.games||0)],
+    ['Туториал', (p.tut? '✅ пройден' : '—')], ['Скины', (p.skins||[]).length], ['Роль', p.role||'user']
+  ]);
+}
+function renderConfirm(j){
+  var b=document.getElementById('cfmBody'); if(!b) return; b.innerHTML='';
+  if(!j || !j.ok){ b.appendChild(el('div','cfmbad','❌ '+((j&&j.error)||'Неправильный QR код'))); return; }
+  if(j.kind==='quest'){
+    var p=j.params||{}, tp=QUEST_TYPES[j.type];
+    b.appendChild(el('div','cfmok','✅ Квест выполнен'));
+    b.appendChild(cfmRow('Кто', j.who));
+    b.appendChild(cfmRow('Квест', tp? tp.title(p) : (j.type||'')));
+    if(p.intro) b.appendChild(cfmRow('Описание', p.intro));
+    if(p.promo) b.appendChild(cfmRow('Промокод', p.promo));
+    if(p.rub!=null) b.appendChild(cfmRow('Награда', p.rub+' ₽'));
+    if(p.gold) b.appendChild(cfmRow('Золото', '🪙 '+p.gold));
+    if(p.phrase) b.appendChild(cfmRow('Фраза', p.phrase));
+    if(j.done_at) b.appendChild(cfmRow('Когда', new Date(j.done_at).toLocaleString('ru-RU')));
+  } else if(j.kind==='login'){
+    b.appendChild(el('div','cfmok','✅ Профиль (логин)'));
+    b.appendChild(cfmRow('Логин', j.nick)); b.appendChild(cfmRow('Уровень', j.level||1));
+    if(j.id){ var b2=el('button','btn on','Войти как '+(j.nick||'')); b2.onclick=function(){ lsSet('diceProfileId', j.id); try{ localStorage.removeItem('diceNick'); }catch(e){} location.reload(); }; b.appendChild(b2); }
+  } else { b.appendChild(el('div','cfmok','✅ OK')); }
+}
+
+/* ── действия админа над игроком ── */
+function openActions(p){
+  var t=$('#actTitle'); if(t) t.textContent='Действия · '+(p.name||'');
+  var b=$('#actBody'); if(!b) return; b.innerHTML='';
+  function add(label,fn){ var x=el('button','btn',label); x.onclick=fn; b.appendChild(x); }
+  add('🗑 Удалить', function(){ adminDelete(p); });
+  add('🎁 Дать подарок', function(){ adminGift(p); });
+  add('📤 Показать QR', function(){ closeAct(); showQRFor(linkFor(p), 'Логин '+(p.name||'')); });
+  add('🔁 Поменять QR', function(){ adminChangeQR(p); });
+  add('📜 Выдать квест', function(){ adminQuest(p); });
+  add('📊 Статы', function(){ closeAct(); showStats(p); });
+  $('#actModal').style.display='flex';
+}
+function closeAct(){ $('#actModal').style.display='none'; }
+function adminDelete(p){ if(typeof confirm==='function' && !confirm('Удалить '+(p.name||'')+'?')) return;
+  rest('/profiles?id=eq.'+p.id, { method:'DELETE' }).then(function(){ closeAct(); refreshPlayersIfOpen(); }).catch(function(e){ if(typeof alert==='function') alert('Ошибка: '+(e&&e.message||e)); }); }
+function adminGift(p){ ensureSession().then(function(){ return rest('/profiles?id=eq.'+p.id+'&select=skins'); }).then(function(r){ var a=(r&&r[0]&&r[0].skins)||[]; a.push(giftSkin()); return rest('/profiles?id=eq.'+p.id, { method:'PATCH', prefer:'return=minimal', body:{ skins:a } }); }).then(function(){ closeAct(); if(typeof alert==='function') alert('Подарок выдан: '+(p.name||'')); refreshPlayersIfOpen(); }).catch(function(e){ if(typeof alert==='function') alert('Ошибка: '+(e&&e.message||e)); }); }
+function adminChangeQR(p){ var t=randToken(); ensureSession().then(function(){ return rest('/profiles?id=eq.'+p.id, { method:'PATCH', prefer:'return=minimal', body:{ qr:t } }); }).then(function(){ p.qr=t; closeAct(); showQRFor(linkFor(p)); refreshPlayersIfOpen(); }).catch(function(e){ if(typeof alert==='function') alert('Ошибка: '+(e&&e.message||e)); }); }
+function adminQuest(p){
+  var b=$('#actBody'); if(!b) return; b.innerHTML='';
+  b.appendChild(el('div','cs','Выдать квест игроку '+(p.name||'')+' — выбери тип:'));
+  Object.keys(QUEST_TYPES).forEach(function(k){ var t=QUEST_TYPES[k];
+    var x=el('button','btn','📜 '+t.title({ rub:'X' })); x.onclick=function(){ questParamsForm(p,k); }; b.appendChild(x);
+  });
+  var bk=el('button','btn','← Назад'); bk.onclick=function(){ openActions(p); }; b.appendChild(bk);
+}
+function questParamsForm(p,type){
+  var b=$('#actBody'), t=QUEST_TYPES[type]; if(!t||!b) return; b.innerHTML='';
+  b.appendChild(el('div','cs','Параметры · '+t.title({ rub:'?' })));
+  var vals={};
+  t.fields.forEach(function(f){ b.appendChild(el('div','cs',f.l)); var inp=document.createElement('input'); inp.type=(f.t==='number'?'number':'text'); inp.value=f.def||''; b.appendChild(inp); vals[f.k]=inp; });
+  var go=el('button','btn on','✅ Выдать'); go.onclick=function(){
+    var params={}; t.fields.forEach(function(f){ params[f.k]= (f.t==='number') ? (parseInt(vals[f.k].value,10)||0) : String(vals[f.k].value||''); });
+    go.disabled=true;
+    api.grantQuest(p.id, myUid, type, params).then(function(){ closeAct(); if(typeof alert==='function') alert('Квест выдан: '+(p.name||'')); refreshPlayersIfOpen(); }).catch(function(e){ go.disabled=false; if(typeof alert==='function') alert('Ошибка: '+(e&&e.message||e)); });
+  }; b.appendChild(go);
+  var bk=el('button','btn','← Назад'); bk.onclick=function(){ adminQuest(p); }; b.appendChild(bk);
+}
+$('#actClose').onclick=closeAct;
+$('#actModal').onclick=function(e){ if(e.target===this) closeAct(); };
+function stopScan(){ if(scanRaf){ cancelAnimationFrame(scanRaf); scanRaf=0; } if(scanStream){ try{ scanStream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){} scanStream=null; } var v=$('#scanVideo'); if(v) v.srcObject=null; }
+function onScanText(txt){ txt=String(txt||'');
+  /* QR квеста (?claim=) или профиля (?q=) → подтверждение на сервере */
+  var mc=/[?&]claim=([0-9a-zA-Z]{4,40})/.exec(txt) || /[?&]q=([0-9a-zA-Z]{4,40})/.exec(txt);
+  if(mc){ stopScan(); var sm=document.getElementById('scanModal'); if(sm) sm.style.display='none'; showConfirm(mc[1]); return; }
+  /* обычный вход по id (?p= или голый uuid) */
+  var m=/[?&]p=([0-9a-f-]{36})/i.exec(txt) || /([0-9a-f-]{36})/i.exec(txt);
+  if(!m){ var h=$('#scanHint'); if(h) h.textContent='Не похоже на ссылку / QR.'; return; }
+  stopScan(); lsSet('diceProfileId', m[1]); try{ localStorage.removeItem('diceNick'); }catch(e){} location.reload(); }
+function startScan(){
+  $('#scanModal').style.display='flex'; var hint=$('#scanHint'); if(hint) hint.textContent='Наведи камеру на QR-код.';
+  var v=$('#scanVideo'); if(!v || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ if(hint) hint.textContent='Камера недоступна — вставь ссылку вручную.'; return; }
+  navigator.mediaDevices.getUserMedia({ video:{ facingMode:'environment' } }).then(function(stream){ scanStream=stream; v.srcObject=stream; return v.play(); }).then(function(){
+    var det=('BarcodeDetector' in window)?new window.BarcodeDetector({ formats:['qr_code'] }):null;
+    var canvas=$('#scanCanvas'), ctx=canvas.getContext('2d');
+    function tick(){ if(!scanStream) return;
+      if(v.readyState===v.HAVE_ENOUGH_DATA){
+        if(det){ det.detect(v).then(function(codes){ if(codes && codes.length) onScanText(codes[0].rawValue); }).catch(function(){}); }
+        else if(window.jsQR){ canvas.width=v.videoWidth||0; canvas.height=v.videoHeight||0; if(canvas.width){ ctx.drawImage(v,0,0,canvas.width,canvas.height); var img=ctx.getImageData(0,0,canvas.width,canvas.height); var code=window.jsQR(img.data, img.width, img.height); if(code && code.data) onScanText(code.data); } }
+      }
+      scanRaf=requestAnimationFrame(tick);
+    }
+    tick();
+  }).catch(function(){ if(hint) hint.textContent='Нет доступа к камере. Вставь ссылку вручную.'; });
+}
+$('#qrClose').onclick=function(){ $('#qrModal').style.display='none'; };
+$('#cfmClose').onclick=function(){ $('#cfmModal').style.display='none'; };
+$('#cfmModal').onclick=function(e){ if(e.target===this) this.style.display='none'; };
+$('#resBtn').onclick=openRes;
+$('#resClose').onclick=function(){ $('#resModal').style.display='none'; };
+$('#resModal').onclick=function(e){ if(e.target===this) this.style.display='none'; };
+$('#scanClose').onclick=function(){ stopScan(); $('#scanModal').style.display='none'; };
+$('#qrModal').onclick=function(e){ if(e.target===this) this.style.display='none'; };
+$('#scanModal').onclick=function(e){ if(e.target===this){ stopScan(); this.style.display='none'; } };
+$('#scanGo').onclick=function(){ onScanText($('#scanInput').value); };
+function decodeImage(img){
+  var cv=$('#scanCanvas'), hint=$('#scanHint');
+  cv.width=img.naturalWidth||img.width; cv.height=img.naturalHeight||img.height;
+  var ctx=cv.getContext('2d'); ctx.drawImage(img,0,0);
+  if(window.BarcodeDetector){ try{ new window.BarcodeDetector({ formats:['qr_code'] }).detect(img).then(function(codes){ if(codes&&codes.length) onScanText(codes[0].rawValue); else if(hint) hint.textContent='QR не найден на картинке'; }).catch(function(){}); return; }catch(e){} }
+  if(window.jsQR){ try{ var im=ctx.getImageData(0,0,cv.width,cv.height); var code=window.jsQR(im.data, im.width, im.height); if(code&&code.data) onScanText(code.data); else if(hint) hint.textContent='QR не найден на картинке'; }catch(e){ if(hint) hint.textContent='Не удалось распознать QR'; } return; }
+  if(hint) hint.textContent='Не удалось распознать QR';
+}
+$('#scanFileBtn').onclick=function(){ var f=$('#scanFile'); if(f) f.click(); };
+$('#scanFile').onchange=function(e){
+  var file=e.target.files && e.target.files[0]; if(!file) return;
+  var hint=$('#scanHint'); if(hint) hint.textContent='Читаю картинку…';
+  var img=new Image();
+  img.onload=function(){ try{ decodeImage(img); }finally{ try{ URL.revokeObjectURL(img.src); }catch(x){} } };
+  img.onerror=function(){ if(hint) hint.textContent='Не удалось открыть файл'; };
+  img.src=URL.createObjectURL(file);
+};
+
+function dprNow(){ return Math.min(2, (window.devicePixelRatio||1)); }
+function bmp(cv, w, h){ var d=dprNow(), W=Math.max(1,Math.round(w*d)), H=Math.max(1,Math.round(h*d)); if(cv.width!==W||cv.height!==H){ cv.width=W; cv.height=H; } }
+function paintSkin(cv, sk, em){ if(!cv) return; var mod=SPR[sk&&sk.u];
+  if(!(v3ready && mod)){ if(em) em.style.display='flex'; return; } if(em) em.style.display='none';
+  var c=cv.getContext('2d'); var W=cv.width, H=cv.height; c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,W,H); c.imageSmoothingEnabled=false;
+  var s=Math.min(W,H)/mod.spr; if(s<=0) return;
+  var w=mod.spr*s, h=mod.spr*s, ox=Math.round((W-w)/2), oy=Math.round((H-h)/2);
+  try{ var d=V7.v3.defaultOf(mod, sk.s||'x'); var F=V7.anim.build(mod, d.grip, 'idle', 1); var fr=F.frames[0];
+    c.save(); c.translate(ox,oy); c.scale(s,s); mod.draw(c, fr, d.ch, d.palette, mod.spr, 0, 'idle'); c.restore();
+  }catch(e){ if(em) em.style.display='flex'; }
+}
+/* анимированный аватар профиля: чёткий (канвас = реальные пиксели экрана, целочисленный масштаб) */
+var avRaf=0;
+function stopAvatar(){ if(avRaf){ cancelAnimationFrame(avRaf); avRaf=0; } }
+function startAvatar(cv, sk, em){
+  stopAvatar(); var mod=SPR[sk&&sk.u];
+  if(!(v3ready && mod)){ if(em) em.style.display='flex'; return; } if(em) em.style.display='none';
+  var d=V7.v3.defaultOf(mod, sk.s||'x'); var F=V7.anim.build(mod, d.grip, 'idle', 1);
+  var fr=F.frames, dur=Math.max(0.08,(F.baseDur||150)/1000), t0=0;
+  function step(ts){ if(!cv || !cv.isConnected){ avRaf=0; return; } if(!t0) t0=ts;
+    var host=cv.parentNode, dw=Math.max(1,(host&&host.clientWidth)||1), dh=Math.max(1,(host&&host.clientHeight)||1);
+    var dd=dprNow(), W=Math.round(dw*dd), H=Math.round(dh*dd);
+    if(cv.width!==W || cv.height!==H){ cv.width=W; cv.height=H; }
+    var c=cv.getContext('2d'); c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,W,H); c.imageSmoothingEnabled=false;
+    var s=Math.min(W,H)/mod.spr; if(s<=0){ avRaf=requestAnimationFrame(step); return; }
+    var w=mod.spr*s, h=mod.spr*s, ox=Math.round((W-w)/2), oy=Math.round((H-h)/2);
+    c.save(); c.translate(ox,oy); c.scale(s,s);
+    mod.draw(c, fr[Math.floor(((ts-t0)/1000)/dur)%fr.length], d.ch, d.palette, mod.spr, 0, 'idle'); c.restore();
+    avRaf=requestAnimationFrame(step);
+  }
+  avRaf=requestAnimationFrame(step);
+}
+function paintCardAvatar(cv, heroId){
+  var em=cv.parentNode.querySelector('.emoji-mini');
+  if(!(v3ready && SPR[heroId])){ if(em) em.style.display=''; return; }
+  if(em) em.style.display='none';
+  try{ var m=SPR[heroId], d=V7.v3.defaultOf(m,'av#'+heroId), F=V7.anim.build(m,d.grip,'idle',1), fr=F.frames[0];
+    var c=cv.getContext('2d'); c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,cv.width,cv.height); c.imageSmoothingEnabled=false;
+    var k=Math.min(cv.width/m.spr, cv.height/m.spr); c.save(); c.translate((cv.width-m.spr*k)/2, Math.max(0,cv.height-m.spr*k)); c.scale(k,k); m.draw(c,fr,d.ch,d.palette,m.spr,0,'idle'); c.restore();
+  }catch(e){ if(em) em.style.display=''; }
+}
+function paintAllAvatars(){ if(!v3ready) return;
+  var pcv=document.querySelector('#profile .pava canvas'); if(pcv) startAvatar(pcv, activeSkin(), document.querySelector('#profile .pava .emoji'));
+  document.querySelectorAll('.card .ca canvas[data-skin]').forEach(function(c){ var sk=null; try{ sk=JSON.parse(c.getAttribute('data-skin')); }catch(e){} if(sk) paintSkin(c, sk, c.parentNode.querySelector('.emoji-mini')); });
+  document.querySelectorAll('.invc canvas[data-skin]').forEach(function(c){ var sk=null; try{ sk=JSON.parse(c.getAttribute('data-skin')); }catch(e){} if(sk) paintSkin(c, sk, null); });
+}
+
+/* ── утилиты ── */
+function $(s,r){ return (r||document).querySelector(s); }
+function el(tag,cls,txt){ var e=document.createElement(tag); if(cls)e.className=cls; if(txt!=null)e.textContent=txt; return e; }
+var HERO_EMOJI={ orc:'👹', yeti:'❄️', rat:'🐭', mage:'🧙', police:'👮', punk:'🧑' };
+function heroEmoji(h){ return HERO_EMOJI[h]||'🎮'; }
+function chip(t){ var c=el('span','chip'); c.innerHTML=t.replace(/\d+/g,'<b>$&</b>'); return c; }
+
+/* ── профиль: слева юнит во весь рост, справа инфа ── */
+function renderProfile(p){
+  var box=$('#profile'); box.innerHTML='<div class="glow"></div>';
+  var sk=activeSkin();
+  var ava=el('div','pava'); var cv=document.createElement('canvas');
+  var em=el('div','emoji'); em.textContent=heroEmoji(sk.u); ava.appendChild(cv); ava.appendChild(em); box.appendChild(ava);
+  var info=el('div','pinfo');
+  info.appendChild(el('div','pname', p.name));
+  info.appendChild(el('div','ptitle', p.title));
+  var row=el('div','prow'); row.appendChild(chip('⭐ Ур. '+p.level)); row.appendChild(chip('🪙 '+p.coins)); row.appendChild(chip('🏆 '+p.wins+'/'+p.games)); info.appendChild(row);
+  var xp=el('div','xp'); var xi=el('i'); xi.style.width=Math.min(100, Math.round((p.xp/(p.xpNext||1))*100))+'%'; xp.appendChild(xi); info.appendChild(xp);
+  info.appendChild(el('div','xplab','опыт '+p.xp+' / '+p.xpNext));
+  info.appendChild(el('div','xplab','скин: '+(UNIT_RU[sk.u]||sk.u)+(sk.s?(' · '+sk.s):'')+(sk.status?(' · '+sk.status):'')));
+  info.appendChild(el('div','xplab','версия: '+APP_VERSION));
+  var bs=el('div','pbtns');
+  var b1=el('button','mini','👕 Скин'); b1.onclick=function(){ activeTab='inventory'; renderTabBar(); openTab('inventory'); }; bs.appendChild(b1);
+  var b2=el('button','mini','✏️ Ник'); b2.onclick=editNick; bs.appendChild(b2);
+  var b3=el('button','mini','📤 QR'); b3.title='Сохранить профиль'; b3.onclick=showQR; bs.appendChild(b3);
+  var b4=el('button','mini','📷 Загрузить'); b4.title='Загрузить профиль по QR'; b4.onclick=startScan; bs.appendChild(b4);
+  info.appendChild(bs);
+  box.appendChild(info);
+  startAvatar(cv, sk, em);
+}
+function editNick(){
+  var nn = (typeof prompt==='function') ? prompt('Новый ник:', CURPROFILE.name) : null; if(nn==null) return;
+  nn=String(nn).trim().slice(0,20); if(!nn) return;
+  CURPROFILE.name=nn; lsSet('diceNick', nn); saveProfCache(CURPROFILE); renderProfile(CURPROFILE);
+  if(window.DICESYNC && DICESYNC.isOffline()){ DICESYNC.add('nick','Ник: '+nn, { nick:nn }); refreshPlayersIfOpen(); return; }
+  if(!CONFIG.stubs && myUid) ensureProfile().then(function(){ return rest('/profiles?id=eq.'+myUid, { method:'PATCH', prefer:'return=minimal', body:{ nick:nn } }); }).then(function(){ return questCompleted('nick'); }).catch(function(){}).then(refreshPlayersIfOpen);
+  else refreshPlayersIfOpen();
+}
+
+/* ── табы ── */
+var TABS=[
+  { id:'players',   ic:'👥', label:'Игроки' },
+  { id:'quests',    ic:'📜', label:'Квесты' },
+  { id:'play',      ic:'🎲', label:'Играть' },
+  { id:'inventory', ic:'🎒', label:'Инвентарь' }
+];
+var CURPROFILE=STUB.profile, activeTab='play';
+function renderTabBar(){
+  var bar=$('#tabBar'); bar.innerHTML='';
+  TABS.forEach(function(t){ var b=el('button','tab'+(t.id===activeTab?' on':'')); b.innerHTML='<span class="ic">'+t.ic+'</span><span>'+t.label+'</span>';
+    b.onclick=function(){ activeTab=t.id; if(t.id!=='play') stopRoomPoll(); renderTabBar(); openTab(t.id); }; bar.appendChild(b); });
+}
+function loading(){ $('#tabContent').innerHTML='<div class="load"><span class="spin"></span>Загрузка…</div>'; }
+function tabFail(e){
+  var msg = String((e&&e.message)||e);
+  var net = /Failed to fetch|NetworkError|AbortError|aborted|timeout|Load failed/i.test(msg);
+  var off = window.DICESYNC && DICESYNC.isOffline();
+  var head = off ? '🔴 Вы оффлайн — интернета нет.'
+    : (net ? '🌐 Нет связи с сервером игры.<br>Проверь интернет/оператора — мобильные данные иногда блокируют сервер.'
+           : 'Проверь SQL-схему в Supabase.');
+  var box = $('#tabContent');
+  box.innerHTML = '<div class="empty">Не удалось загрузить данные с сервера.<br>'+head+'<br><span class="cs" style="opacity:.7">'+msg+'</span></div>';
+  var wrap = document.createElement('div'); wrap.style.cssText = 'text-align:center;margin-top:12px';
+  var b = el('button','mini on','🔄 Повторить'); b.onclick = function(){ openTab(activeTab); };
+  wrap.appendChild(b); box.appendChild(wrap);
+}
+function openTab(id){
+  if(window.DICESYNC && DICESYNC.isOffline() && (id==='players'||id==='quests'||id==='inventory')){
+    $('#tabContent').innerHTML='<div class="empty">🔴 Вы оффлайн — данные с сервера недоступны.<br>Играй в оффлайн-режиме: вкладка «Играть».</div>'; return; }
+  loading();
+  if(id==='players') api.players().then(renderPlayers).catch(tabFail);
+  else if(id==='inventory') api.inventory().then(renderInv).catch(tabFail);
+  else if(id==='quests') setTimeout(renderQuests,150);
+  else renderPlay();
+}
+window.onDiceSync=function(online){ try{
+  if(online && !myUid && !CONFIG.stubs){ try{ loadProfile(loadProfCache()); }catch(e){} }
+  if(typeof activeTab!=='undefined'){ renderTabBar(); openTab(activeTab); }
+}catch(e){} };
+window.DICESYNC_OPEN_RES=function(){ try{ openRes(); }catch(e){} };
+function cardAvatar(heroId){
+  var ca=el('div','ca'); var cv=document.createElement('canvas'); cv.width=42; cv.height=42; cv.setAttribute('data-hero',heroId);
+  var em=el('span','emoji-mini'); em.textContent=heroEmoji(heroId); ca.appendChild(cv); ca.appendChild(em); return ca;
+}
+function agoStr(ts){ var t=ts?new Date(ts).getTime():0; if(!t) return '—'; var s=(Date.now()-t)/1000; if(s<0) s=0;
+  if(s<60) return Math.floor(s)+' сек'; if(s<3600) return Math.floor(s/60)+' мин'; if(s<86400) return Math.floor(s/3600)+' ч'; if(s<31536000) return Math.floor(s/86400)+' дн'; return Math.floor(s/31536000)+' г'; }
+function renderPlayers(list){
+  var box=$('#tabContent'); box.innerHTML=''; var wrap=el('div','list');
+  var iAmAdmin = CURPROFILE && CURPROFILE.role==='admin';
+  (list||[]).forEach(function(p){
+    var c=el('div','card');
+    var ca=el('div','ca'); var cv=document.createElement('canvas'); bmp(cv,46,54);
+    var sk=(p.skin && p.skin.u)?p.skin:{ u:p.hero||'orc' }; cv.setAttribute('data-skin', JSON.stringify(sk));
+    var em=el('span','emoji-mini'); em.textContent=heroEmoji(p.hero); ca.appendChild(cv); ca.appendChild(em); c.appendChild(ca);
+    var m=el('div','cm');
+    var title=el('div','ct'); title.textContent=(p.name||'игрок')+(p.me?' (ты)':'');
+    if(p.role==='admin'){ var ad=el('span'); ad.textContent=' админ'; ad.style.color='#e5564a'; ad.style.fontWeight='800'; ad.style.fontSize='11.5px'; title.appendChild(ad); }
+    m.appendChild(title);
+    var secs=p.last_seen ? (Date.now()-new Date(p.last_seen).getTime())/1000 : 1e9; var recent=secs<60;
+    var s=el('div','cs'); s.innerHTML='<span class="dot '+(recent?'d-on':'d-off')+'"></span>Ур. '+(p.level||1)+' · 🎓'+(p.tut?'✅':'—')+' · был '+agoStr(p.last_seen)+' назад';
+    if(recent) s.style.color='var(--green)';
+    m.appendChild(s); c.appendChild(m);
+    if(iAmAdmin){ var st=el('button','mini','📊'); st.title='Статы'; st.onclick=function(){ showStats(p); }; c.appendChild(st); }
+    if(iAmAdmin && !p.me){ var act=el('button','mini','⋮ Действия'); act.onclick=function(){ openActions(p); }; c.appendChild(act); }
+    wrap.appendChild(c);
+    paintSkin(cv, sk, em);
+  });
+  if(!(list||[]).length) wrap.appendChild(el('div','empty','Пока никого нет'));
+  box.appendChild(wrap);
+  var hint=el('div','cs'); hint.style.cssText='text-align:center;margin-top:12px'; hint.textContent='Реальные игроки с сервера. Зелёным — активные (< минуты).'+(iAmAdmin?' Ты админ — можно удалять.':'');
+  box.appendChild(hint);
+}
+/* каталог типов квестов (позже — ещё типы с другими параметрами) */
+var GOLDF={ k:'gold', l:'Золото (начислить при выполнении)', t:'number', def:'0' };
+var QUEST_TYPES={
+  test500:{ title:function(p){ return 'Тест-квест на '+((p&&p.rub)||0)+'₽'; },
+    desc:'тест игры',
+    taskLabel:function(k){ return 'Победить на Карте '+String(k).replace('m',''); },
+    fields:[ {k:'promo', l:'Промокод (покажут при выполнении)', t:'text', def:'FVOX'}, {k:'rub', l:'Сколько рублей', t:'number', def:'500'}, GOLDF ] },
+  nick:{ title:function(){ return 'Квест: сменить ник'; },
+    desc:function(p){ return (p&&p.intro)||''; },
+    taskLabel:function(){ return 'Сменить ник'; },
+    fields:[ {k:'intro', l:'Секретная интро (в описании квеста)', t:'text', def:''}, {k:'phrase', l:'Фраза (покажут при выполнении)', t:'text', def:''}, GOLDF ] },
+  skin:{ title:function(){ return 'Квест: сменить скин'; },
+    desc:function(p){ return (p&&p.intro)||''; },
+    taskLabel:function(){ return 'Сменить скин'; },
+    fields:[ {k:'intro', l:'Секретная интро (в описании квеста)', t:'text', def:''}, {k:'phrase', l:'Фраза (покажут при выполнении)', t:'text', def:''}, GOLDF ] },
+  tutorial:{ title:function(){ return 'Квест: пройти туториал'; },
+    desc:function(p){ return (p&&p.intro)||''; },
+    taskLabel:function(){ return 'Пройти туториал'; },
+    fields:[ {k:'intro', l:'Секретная интро (в описании квеста)', t:'text', def:''}, {k:'phrase', l:'Фраза (покажут при выполнении)', t:'text', def:''}, GOLDF ] }
+};
+function questTitle(q){ var t=QUEST_TYPES[q.type]; return t? t.title(q.params) : (q.type||'квест'); }
+function questDesc(q){ var t=QUEST_TYPES[q.type]; if(!t) return ''; return (typeof t.desc==='function')? t.desc(q.params) : (t.desc||''); }
+function renderQuests(){
+  var box=$('#tabContent');
+  if(!myUid){ box.innerHTML='<div class="empty">Нет профиля — квесты недоступны.</div>'; return; }
+  loading();
+  api.quests(myUid).then(function(list){
+    box.innerHTML='';
+    if(!(list&&list.length)){ box.appendChild(el('div','empty','Квестов нет. Квест выдаёт админ — «⋮ Действия» у игрока во вкладке «Игроки».')); return; }
+    var wrap=el('div','list');
+    list.forEach(function(q){
+      var tasks=q.tasks||[], total=tasks.length||5, dc=tasks.filter(function(t){ return t.done; }).length;
+      var card=el('div','card qcard'); var cm=el('div','cm');
+      var tp=QUEST_TYPES[q.type], dsc=questDesc(q);
+      cm.appendChild(el('div','ct', questTitle(q)));
+      if(dsc) cm.appendChild(el('div','cs', dsc));
+      if(q.params && q.params.rub!=null) cm.appendChild(el('div','cs','Награда: '+q.params.rub+' ₽'));
+      if(q.params && q.params.gold) cm.appendChild(el('div','cs','🪙 '+q.params.gold));
+      cm.appendChild(el('div','cs', q.status==='done'?'✅ выполнен':'выполняется · '+dc+'/'+total));
+      var bar=el('div','xp'); var i=el('i'); i.style.width=Math.round(dc/total*100)+'%'; if(q.status==='done') i.style.background='linear-gradient(90deg,#3fae6b,#7ee0a6)'; bar.appendChild(i); cm.appendChild(bar);
+      var subs=el('div','qsubs'); var tl=tp&&tp.taskLabel;
+      tasks.forEach(function(t){ var r=el('div','qrow'+(t.done?' done':'')); r.appendChild(el('span','qt', tl?tl(t.task):('Карта '+t.task))); r.appendChild(el('span','qs', t.done?'выполнено · ОК':'—')); subs.appendChild(r); });
+      cm.appendChild(subs);
+      if(q.status==='done'){
+      var win=el('div','cs'); win.style.cssText='margin-top:6px;color:var(--green);font-weight:700'; win.textContent='🎉 Квест выполнен!'; cm.appendChild(win);
+      if(q.params && q.params.promo) cm.appendChild(el('div','cs','Промокод: '+q.params.promo));
+      if(q.params && q.params.phrase) cm.appendChild(el('div','cs', q.params.phrase));
+      if(q.params && q.params.gold) cm.appendChild(el('div','cs','🪙 +'+q.params.gold));
+      }
+      card.appendChild(cm);
+      if(q.status==='done' && q.token){ var qb=el('button','mini on','📤 QR'); qb.onclick=function(){ showQRFor(location.origin+location.pathname+'?claim='+encodeURIComponent(q.token), 'Выполненный квест\n'+((CURPROFILE&&CURPROFILE.name)||'')+' · '+questTitle(q)); }; card.appendChild(qb); }
+      wrap.appendChild(card);
+    });
+    box.appendChild(wrap);
+    var hint=el('div','cs'); hint.style.cssText='text-align:center;margin-top:12px'; hint.textContent='За победу на каждой карте — галочка. Когда все подпункты собраны — генерится QR с промокодом (проверка на сервере).'; box.appendChild(hint);
+  }).catch(tabFail);
+}
+function renderInv(items){
+  lastItems = items || [];
+  var box=$('#tabContent'); box.innerHTML='';
+  var skins=mySkins();
+  var tt=el('div','cs'); tt.style.cssText='font-weight:700;color:var(--txt);margin:2px 2px 6px'; tt.textContent='Скины ('+skins.length+'):'; box.appendChild(tt);
+  var act=activeSkin();
+  var g=el('div','inv');
+  skins.forEach(function(sk){ var sel = act && act.u===sk.u && act.s===sk.s;
+    var c=el('div','invc'+(sel?' sel':'')); var cv=document.createElement('canvas'); bmp(cv,66,88); cv.setAttribute('data-skin', JSON.stringify(sk)); c.appendChild(cv);
+    c.appendChild(el('div','nm', (UNIT_RU[sk.u]||sk.u)));
+    var sub=el('div','cs'); sub.style.fontSize='10px';
+    var col = (sk.status==='стартовый') ? '#9a8f7e' : '#5fbf7a';
+    sub.innerHTML = (sk.s?String(sk.s)+' ':'')+'<span style="color:'+col+'">'+(sk.status||'')+'</span>';
+    c.appendChild(sub);
+    c.onclick=function(){ setSkinSel(sk); };
+    g.appendChild(c); paintSkin(cv, sk, null);
+  });
+  box.appendChild(g);
+  if(items && items.length){ var t2=el('div','cs'); t2.style.cssText='font-weight:700;color:var(--txt);margin:14px 2px 6px'; t2.textContent='Предметы:'; box.appendChild(t2);
+    var g2=el('div','inv');
+    items.forEach(function(it){ var c=el('div','invc'); c.appendChild(el('div','ct', String(it.count))); c.appendChild(el('div','ic', it.icon)); c.appendChild(el('div','nm', it.name)); if(it.count<=0) c.style.opacity='.5'; g2.appendChild(c); });
+    box.appendChild(g2);
+  }
+  var hint=el('div','cs'); hint.style.cssText='text-align:center;margin-top:14px'; hint.textContent='🎁 Скины даются за победу на любой карте. Стартовый — сразу, плюс подарок при создании профиля.'; box.appendChild(hint);
+}
+var chooseMap = false, chooseOff = false;
+function renderPlay(){
+  if(curMatch) return renderRoom();
+  var box=$('#tabContent'); box.innerHTML='';
+  var off=(window.DICESYNC && DICESYNC.isOffline());
+  /* ── «Играть · оффлайн» одной строкой; по нажатию — 2 кнопки: королевство и туториал ── */
+  var ob=el('button','big b-main','🕹 Играть · оффлайн');
+  ob.onclick=function(){ chooseOff=!chooseOff; renderPlay(); }; box.appendChild(ob);
+  if(chooseOff){
+    var og=el('div','list');
+    var kb=el('button','big b-alt','🏰 Сказочное королевство');
+    kb.onclick=function(){ location.href='index.html?kingdom=1'; }; og.appendChild(kb);
+    var tutDone = !!(CURPROFILE && CURPROFILE.tut) || (window.DICESYNC && DICESYNC.pending && DICESYNC.pending().some(function(q){ return q.kind==='tutorial'; }));
+    var tb=el('button','big b-alt learn');
+    tb.innerHTML='🎓 Туториал<span class="lsub" style="color:'+(tutDone?'#5fbf7a':'#e5564a')+'">'+(tutDone?'пройдено':'не пройдено')+'</span>';
+    tb.onclick=function(){ location.href='index.html?learn=1'; }; og.appendChild(tb);
+    box.appendChild(og);
+  }
+  var b1=el('button','big b-main','🎲 Играть · онлайн'+(off?' — недоступно':''));
+  if(off){ b1.disabled=true; b1.style.opacity='.5'; }
+  else b1.onclick=function(){ chooseMap=!chooseMap; renderPlay(); };
+  box.appendChild(b1);
+  if(off){ var wn=el('div','cs'); wn.style.cssText='text-align:center;color:#e5564a;margin:4px 0'; wn.textContent='🔴 Вы оффлайн — онлайн-игра и другие игроки недоступны.'; box.appendChild(wn); }
+  if(chooseMap){
+    var tt=el('div','cs'); tt.style.cssText='margin:8px 2px 6px;font-weight:700;color:var(--txt)'; tt.textContent='Выбери карту:'; box.appendChild(tt);
+    var g=el('div','list');
+    [['m1','Карта 1'],['m2','Карта 2'],['m3','Карта 3'],['m4','Карта 4'],['m5','Карта 5']].forEach(function(pair){
+      var c=el('div','card'); var cm=el('div','cm'); cm.appendChild(el('div','ct',pair[1])); cm.appendChild(el('div','cs', 'до '+maxPlayers(pair[0])+' игроков')); c.appendChild(cm);
+      var b=el('button','mini on','Создать'); b.onclick=function(){ b.disabled=true; createMatch(pair[0]).catch(tabFail); }; c.appendChild(b); g.appendChild(c); });
+    box.appendChild(g);
+  }
+  var tt2=el('div','cs'); tt2.style.cssText='margin:14px 2px 6px;font-weight:700;color:var(--txt)'; tt2.textContent='Открытые комнаты (есть свободные места):'; box.appendChild(tt2);
+  var rooms=el('div','list'); box.appendChild(rooms);
+  if(off){ rooms.appendChild(el('div','empty','🔴 Вы оффлайн — комнаты недоступны')); return; }
+  if(CONFIG.stubs){ rooms.appendChild(el('div','empty','Заглушки: комнат нет')); return; }
+  rooms.appendChild(el('div','load','<span class="spin"></span>загрузка…'));
+  openRooms().then(function(list){ rooms.innerHTML='';
+    if(!list.length){ rooms.appendChild(el('div','empty','Свободных комнат нет — жми «Играть» → выбери карту.')); return; }
+    list.forEach(function(m){ var c=el('div','card'); var cm=el('div','cm'); cm.appendChild(el('div','ct','Карта '+mapNo(m.map))); cm.appendChild(el('div','cs', m.joined+'/'+m.max+' занято · свободных мест: '+m.free)); c.appendChild(cm);
+      var b=el('button','mini on','Войти'); b.onclick=function(){ b.disabled=true; joinRoom(m.id).catch(tabFail); }; c.appendChild(b); rooms.appendChild(c); });
+  }).catch(function(){ rooms.innerHTML=''; rooms.appendChild(el('div','empty','Не удалось получить комнаты')); });
+}
+var roomSig='';
+function renderRoom(){
+  if(!curMatch) return renderPlay();
+  var box=$('#tabContent');
+  if(!box.querySelector('#roomBox')) box.innerHTML='<div class="load"><span class="spin"></span>Комната…</div>';
+  matchState(curMatch).then(function(m){
+    if(!m){ curMatch=null; setSavedMatch(null); stopRoomPoll(); roomSig=''; box.innerHTML='<div class="empty">Хост вышел — комната закрыта.</div>'; return; }
+    var sig=JSON.stringify({ t:m.status, h:m.host, s:m.slots, p:(m.match_players||[]).map(function(x){ var pr=x.profiles||{}; return [x.seat, x.profile_id, pr.nick, pr.skin]; }).sort() });
+    if(sig===roomSig && box.querySelector('#roomBox')) return;   /* ничего не изменилось → DOM не трогаем (без мерцания) */
+    roomSig=sig;
+    box.innerHTML='';
+    var wrap=el('div'); wrap.id='roomBox'; box.appendChild(wrap);
+    var head=el('div','card'); var hc=el('div','cm'); hc.appendChild(el('div','ct','Комната · Карта '+mapNo(m.map)));
+    hc.appendChild(el('div','cs', m.status==='open'?'ожидание игроков':(m.status==='playing'?'идёт игра':'завершена'))); head.appendChild(hc); wrap.appendChild(head);
+    var slots=m.slots||[]; var max=m.max_players||slots.length||2; var bySeat={}; (m.match_players||[]).forEach(function(mp){ bySeat[mp.seat]=mp; });
+    var isHost=(m.host===myUid); var LBL={ human:'игрок', ai:'ИИ', none:'нет', hotseat:'хотсит' };
+    var list=el('div','list');
+    for(var i=0;i<max;i++)(function(seat){
+      var mp=bySeat[seat]; var type=slots[seat]||'ai'; var c=el('div','card');
+      if(mp){ var p=mp.profiles||{}; var ca=el('div','ca'); var cv=document.createElement('canvas'); bmp(cv,46,54); ca.appendChild(cv); c.appendChild(ca);
+        var mm=el('div','cm'); mm.appendChild(el('div','ct',(p.nick||'игрок')+(myUid===mp.profile_id?' (ты)':''))); mm.appendChild(el('div','cs','место '+(seat+1)+' · игрок')); c.appendChild(mm);
+        paintSkin(cv, (p.skin&&p.skin.u)?p.skin:{u:p.hero||'orc'}, null);
+      } else { var ca2=el('div','ca'); ca2.textContent=(type==='ai'?'🤖':(type==='none'?'·':(type==='hotseat'?'🎮':'👤'))); c.appendChild(ca2);
+        var mm2=el('div','cm'); mm2.appendChild(el('div','ct', LBL[type]||type)); mm2.appendChild(el('div','cs','место '+(seat+1))); c.appendChild(mm2); }
+      if(isHost && seat!==0){ var b=el('button','mini','↻ '+(LBL[type]||type)); b.onclick=function(){ var order=['human','ai','hotseat','none']; setSlot(seat, order[(order.indexOf(type)+1)%order.length]); }; c.appendChild(b); }
+      list.appendChild(c);
+    })(i);
+    wrap.appendChild(list);
+    if(isHost){ var st=el('button','big b-main', m.status==='open'?'▶ Начать игру':'⏹ Остановить'); st.onclick=function(){ setStatus(m.status==='open'?'playing':'open'); }; wrap.appendChild(st); }
+    else { var w=el('div','cs'); w.style.cssText='text-align:center;margin:6px 0'; w.textContent='Ждём хоста…'; wrap.appendChild(w); }
+    if(m.status==='playing'){ var go=el('button','big b-main','🎲 Войти в матч'); go.onclick=function(){ location.href='index.html?match='+curMatch; }; wrap.appendChild(go);
+      var gh=el('div','cs'); gh.style.cssText='text-align:center;color:var(--mut);margin-top:4px'; gh.textContent='Поле синхронизируется между игроками.'; wrap.appendChild(gh); }
+    var lv=el('button','big b-alt', isHost?'🗑 Закрыть комнату':'Выйти'); lv.onclick=leaveRoom; wrap.appendChild(lv);
+  }).catch(function(e){ if(!box.querySelector('#roomBox')) tabFail(e); });
+}
+
+/* ── версия + ресурсы Supabase (бесплатный план) ── */
+var APP_VERSION='v7 prototype';
+var lastRes=null;
+var FREE_PLAN=[
+  { k:'db',      name:'База данных',         max:500*1048576,  kind:'bytes', src:'db_bytes' },
+  { k:'storage', name:'Файловое хранилище',  max:1024*1048576, kind:'bytes', src:'storage_bytes' },
+  { k:'users',   name:'Пользователи (MAU)',  max:50000,        kind:'num',   src:'users' },
+  { k:'egress',  name:'Трафик (egress)',     max:5*1073741824, kind:'bytes', src:null, note:'клиент не видит счётчик трафика' },
+  { k:'cache',   name:'Кэш-трафик',          max:5*1073741824, kind:'bytes', src:null, note:'клиент не видит счётчик трафика' },
+  { k:'edge',    name:'Edge Functions',      max:500000,       kind:'num',   src:null, note:'не используются' },
+  { k:'rtconn',  name:'Realtime соединения', max:200,          kind:'num',   src:null, note:'используем опрос, не Realtime' },
+  { k:'rtmsg',   name:'Realtime сообщения',  max:2000000,      kind:'num',   src:null, note:'используем опрос, не Realtime' }
+];
+function fmtBytes(n){ n=Number(n)||0; if(n<1024) return n+' Б'; if(n<1048576) return (n/1024).toFixed(1)+' КБ'; if(n<1073741824) return (n/1048576).toFixed(1)+' МБ'; return (n/1073741824).toFixed(2)+' ГБ'; }
+function resPct(it){ if(!it.src || !lastRes) return 0; var cur=Number(lastRes[it.src])||0; return it.max>0 ? Math.min(1, cur/it.max) : 0; }
+function worstPct(){ var w=0; FREE_PLAN.forEach(function(it){ if(it.src) w=Math.max(w,resPct(it)); }); return w; }
+function updateResBtn(){ var b=document.getElementById('resBtn'); if(!b) return;
+  if(!lastRes){ b.textContent='Ресурсы'; b.style.color='#8fd0b0'; return; }
+  var p=worstPct(); b.textContent='Ресурсы · '+Math.round(p*100)+'%'; b.style.color=(p>0.8?'#e5564a':(p>0.5?'#ff9a3c':'#8fd0b0')); }
+function loadResStats(){ if(CONFIG.stubs) return Promise.resolve();
+  return ensureSession().then(function(){ return rest('/rpc/resource_stats', { method:'POST', body:{} }); })
+    .then(function(j){ lastRes=j||{}; updateResBtn(); var m=document.getElementById('resModal'); if(m && m.style.display==='flex') renderRes(); })
+    .catch(function(){ lastRes=null; updateResBtn(); });
+}
+function renderRes(){
+  var b=document.getElementById('resBody'); if(!b) return; b.innerHTML='';
+  if(!lastRes){ b.appendChild(el('div','empty','Нет данных (нет связи с Supabase).')); return; }
+  var p=worstPct();
+  var top=el('div','cs'); top.style.cssText='color:var(--txt);font-weight:700'; top.textContent='Занято бесплатного плана: '+Math.round(p*100)+'%'; b.appendChild(top);
+  if(lastRes.reset_days!=null){ var rd=el('div','cs'); rd.style.cssText='margin:2px 0 8px'; rd.textContent='Лимиты обновятся через '+(lastRes.reset_days|0)+' дн.'+(lastRes.reset_at?(' ('+lastRes.reset_at+')'):''); b.appendChild(rd); }
+  FREE_PLAN.forEach(function(it){
+    var cur = it.src ? (Number(lastRes[it.src])||0) : 0;
+    var pct = it.max>0 ? Math.min(1, cur/it.max) : 0;
+    var row=el('div','resitem');
+    var rt=el('div','rt'); rt.appendChild(el('span','n', it.name));
+    var vtxt = it.kind==='bytes' ? (fmtBytes(cur)+' / '+fmtBytes(it.max)) : (cur+' / '+it.max);
+    rt.appendChild(el('span','v', vtxt+' · '+Math.round(pct*100)+'%')); row.appendChild(rt);
+    var bar=el('div','resbar'); var i=el('i'); i.style.width=(pct*100)+'%'; i.style.background=(pct>0.8?'#e5564a':(pct>0.5?'#ff9a3c':'#5fbf7a')); bar.appendChild(i); row.appendChild(bar);
+    if(it.note) row.appendChild(el('div','rnote', it.note));
+    b.appendChild(row);
+  });
+  var hint=el('div','cs'); hint.style.cssText='text-align:center;margin-top:8px'; hint.textContent='Приблизительные значения по лимитам бесплатного плана.'; b.appendChild(hint);
+}
+function openRes(){ var m=document.getElementById('resModal'); if(m) m.style.display='flex'; renderRes(); loadResStats(); }
+
+/* ── старт ── */
+function start(){
+  var _proto=document.getElementById('proto'); if(_proto) _proto.textContent = CONFIG.stubs ? ('прототип '+APP_VERSION+' · заглушки') : ('прототип '+APP_VERSION+' · Supabase');
+  loadUnits();
+  var _cached=loadProfCache();
+  if(_cached){ CURPROFILE=_cached; renderProfile(_cached); }
+  renderTabBar();
+  _apiReady.then(function(){
+    loadProfile(_cached);
+    openTab(activeTab); loadResStats();
+    if(window.__claimTok){ var _t=window.__claimTok; window.__claimTok=null; showConfirm(_t); }
+  });
+}
+var _bootTries=0, _bootTimer=0, _loadingP=null;
+function loadProfile(_cached){
+  if(CONFIG.stubs){ CURPROFILE=STUB.profile; renderProfile(CURPROFILE); return Promise.resolve(); }
+  if(_loadingP) return _loadingP;   /* не плодим параллельные загрузки (иначе дубли профилей) */
+  _loadingP = api.profile().then(function(p){
+    myUid=myUid||(p&&p.id)||null;
+    _bootTries=0; if(_bootTimer){ clearTimeout(_bootTimer); _bootTimer=0; }
+    CURPROFILE=p||_cached||STUB.profile; saveProfCache(CURPROFILE); renderProfile(CURPROFILE); setSkinDb(activeSkin()); touchProfile();
+    if(!heartbeatTimer) heartbeatTimer=setInterval(touchProfile, 30000);
+    var _proto=document.getElementById('proto'); if(_proto) _proto.textContent='прототип '+APP_VERSION+' · Supabase';
+    return restoreRoom();
+  }).catch(function(e){
+    var c=loadProfCache(); CURPROFILE=c||STUB.profile; renderProfile(CURPROFILE);
+    var _proto=document.getElementById('proto'); if(_proto) _proto.textContent = c ? 'оффлайн · профиль из кэша' : ('нет связи с Supabase ('+String((e&&e.message)||e).slice(0,40)+')');
+    bootRetry();
+  });
+  _loadingP.then(function(){ _loadingP=null; }, function(){ _loadingP=null; });
+  return _loadingP;
+}
+function bootRetry(){ if(myUid) return; _bootTries++; var wait=Math.min(12000, 1500*_bootTries); if(_bootTimer) clearTimeout(_bootTimer);
+  _bootTimer=setTimeout(function(){ loadProfile(loadProfCache()); }, wait); }
+/* запускаемся после парсинга (defer-скрипты v3/qr уже загружены) */
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+/* хук для интеграции/тестов */
+window.DICE_ONLINE={ openTab:openTab, api:api, CONFIG:CONFIG, profile:function(){ return CURPROFILE; }, openRes:openRes, FREE_PLAN:FREE_PLAN, reload:function(){ return loadProfile(loadProfCache()); } };
+})();
+</script>
+</body>
+</html>
